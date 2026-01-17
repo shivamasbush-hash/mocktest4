@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+         // =================================================================
+        // 📚 TEST DATA (MOCK TEST 4 - CUET PG COMMERCE - COQP08)
+        // =================================================================
+        const TEST_DATA = {
+            title: "CUET PG Commerce (COQP08) - Mock Test 4",
+            organization: "EXAMTYM",
+            durationMinutes: 90, // 90 Minutes
+            totalMarks: 300,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "The \"Production Possibility Curve\" (PPC) is concave to the origin because:",
+                    options: [
+                        { id: "1", text: "Marginal Rate of Transformation (MRT) is constant." },
+                        { id: "2", text: "Marginal Rate of Transformation (MRT) is increasing." },
+                        { id: "3", text: "Marginal Rate of Transformation (MRT) is decreasing." },
+                        { id: "4", text: "Resources are equally efficient in producing all goods." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "PPC is concave because of Increasing MRT. As we shift resources from Good X to Good Y, we must sacrifice increasing amounts of Good X because resources are not equally efficient in producing both goods. (If MRT were constant, PPC would be a straight line)."
+                },
+                {
+                    id: 2,
+                    question: "Match List-I (Market Outcome) with List-II (Condition):\n\nList I\nA. Supernormal Profit\nB. Normal Profit\nC. Loss\nD. Shut-down Point\n\nList II\nI. AR = AC\nII. AR < AC\nIII. AR > AC\nIV. AR < AVC",
+                    options: [
+                        { id: "1", text: "A-III, B-I, C-II, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-III, B-II, C-I, D-IV" },
+                        { id: "4", text: "A-II, B-III, C-IV, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Supernormal Profit: Average Revenue (Price) > Average Cost.\nNormal Profit: AR = AC (Break-even).\nLoss: AR < AC.\nShut-down: When Price (AR) cannot even cover Average Variable Cost (AVC)."
+                },
+                {
+                    id: 3,
+                    question: "The \"Paradox of Thrift\" suggests that:",
+                    options: [
+                        { id: "1", text: "Saving is always good for the economy." },
+                        { id: "2", text: "If everyone tries to save more, aggregate demand falls, leading to lower total savings." },
+                        { id: "3", text: "Investment creates its own savings." },
+                        { id: "4", text: "Consumption is the root cause of poverty." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Proposed by Keynes, the Paradox of Thrift states that if everyone saves more (MPC drops), Aggregate Demand falls -> Income falls -> Total Savings actually decrease or remain unchanged, hurting the economy."
+                },
+                {
+                    id: 4,
+                    question: "\"Lerner’s Index\" measures:",
+                    options: [
+                        { id: "1", text: "Inflation" },
+                        { id: "2", text: "Monopoly Power" },
+                        { id: "3", text: "Income Inequality" },
+                        { id: "4", text: "Poverty Gap" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Lerner’s Index measures the degree of Monopoly Power based on how much the price exceeds marginal cost. Formula: L = (P - MC) / P (inverse of elasticity)."
+                },
+                {
+                    id: 5,
+                    question: "When the Reserve Bank of India (RBI) conducts \"Open Market Operations\" (OMO) by selling securities:",
+                    options: [
+                        { id: "1", text: "Liquidity in the market increases." },
+                        { id: "2", text: "Liquidity in the market decreases." },
+                        { id: "3", text: "Interest rates fall." },
+                        { id: "4", text: "Inflation increases." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "When RBI Sells Securities, banks buy them and pay money to RBI. This sucks money out of the banking system, decreasing liquidity (money supply) to control inflation."
+                },
+                {
+                    id: 6,
+                    question: "Which of the following is an example of \"Deferred Revenue Expenditure\"?",
+                    options: [
+                        { id: "1", text: "Purchase of Machinery" },
+                        { id: "2", text: "Heavy Advertising Expenditure for a new product launch" },
+                        { id: "3", text: "Wages paid for installation of machinery" },
+                        { id: "4", text: "Legal fees to acquire land" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Deferred Revenue Expenditure is revenue in nature (Advertising) but offers benefits over multiple years. It is initially capitalized and written off over 3-5 years. (Options 1, 3, 4 are Capital Expenditures)."
+                },
+                {
+                    id: 7,
+                    question: "\"X, Y, and Z\" are partners. Z retires. The balance in the \"General Reserve\" appearing in the Balance Sheet should be transferred to:",
+                    options: [
+                        { id: "1", text: "All Partners' Capital A/c in Old Ratio." },
+                        { id: "2", text: "Remaining Partners' Capital A/c in New Ratio." },
+                        { id: "3", text: "Z's Capital A/c only." },
+                        { id: "4", text: "Profit & Loss Adjustment A/c." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "General Reserve represents accumulated past profits earned by all partners (including the retiring one). Therefore, it must be credited to All Partners (X, Y, Z) in their Old Profit Sharing Ratio."
+                },
+                {
+                    id: 8,
+                    question: "In \"Contract Costing\", the term 'Retention Money' refers to:",
+                    options: [
+                        { id: "1", text: "Money retained by the contractor for safety." },
+                        { id: "2", text: "Money retained by the contractee as a security against defective work." },
+                        { id: "3", text: "Profit kept in reserve." },
+                        { id: "4", text: "Advance payment." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Retention Money is a portion of the value of work certified (usually 10-20%) held back by the client (contractee) to ensure the contractor fixes any defects that might appear later."
+                },
+                {
+                    id: 9,
+                    question: "Match List-I (Accounting Concept) with List-II (Application):\n\nList I\nA. Going Concern\nB. Consistency\nC. Accrual\nD. Prudence\n\nList II\nI. Closing Stock Valuation\nII. Charging Depreciation on Fixed Assets\nIII. Comparison of results year over year\nIV. Recording outstanding expenses",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-IV, D-I" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Going Concern: Justifies holding assets for long use, hence Depreciation.\nConsistency: Using same methods allows Comparison.\nAccrual: Recording transactions when due (e.g., Outstanding expenses).\nPrudence: Valuing stock at lower of cost/NRV (Valuation)."
+                },
+                {
+                    id: 10,
+                    question: "\"Proprietary Ratio\" relates:",
+                    options: [
+                        { id: "1", text: "Current Assets to Current Liabilities" },
+                        { id: "2", text: "Shareholder’s Funds to Total Assets" },
+                        { id: "3", text: "Debt to Equity" },
+                        { id: "4", text: "Net Profit to Sales" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Proprietary Ratio = Shareholder's Funds / Total Assets. It indicates the extent to which total assets are financed by the owner's funds (Solvency)."
+                },
+                {
+                    id: 11,
+                    question: "Under the \"Purchase Method\" of Amalgamation (AS-14), the difference between Purchase Consideration and Net Assets acquired is treated as:",
+                    options: [
+                        { id: "1", text: "Goodwill or Capital Reserve" },
+                        { id: "2", text: "General Reserve" },
+                        { id: "3", text: "Profit & Loss A/c" },
+                        { id: "4", text: "Suspense A/c" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "If Purchase Consideration > Net Assets -> Debit Goodwill.\nIf Purchase Consideration < Net Assets -> Credit Capital Reserve."
+                },
+                {
+                    id: 12,
+                    question: "\"Lev and Schwartz Model\" is related to:",
+                    options: [
+                        { id: "1", text: "Inflation Accounting" },
+                        { id: "2", text: "Human Resource Accounting" },
+                        { id: "3", text: "Social Responsibility Accounting" },
+                        { id: "4", text: "Environmental Accounting" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Lev and Schwartz Model is the most popular model in Human Resource Accounting (HRA) for valuing the \"present value of future earnings\" of employees."
+                },
+                {
+                    id: 13,
+                    question: "The \"Johari Window\" model is used to analyze:",
+                    options: [
+                        { id: "1", text: "Strategic Planning" },
+                        { id: "2", text: "Interpersonal Communication and Awareness" },
+                        { id: "3", text: "Inventory Control" },
+                        { id: "4", text: "Financial Ratios" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Johari Window (created by Luft and Ingham) maps self-awareness and interpersonal relationships into four quadrants: Open, Blind, Hidden, and Unknown areas."
+                },
+                {
+                    id: 14,
+                    question: "Match List-I (Roles) with List-II (Mintzberg's Category):\n\nList I\nA. Figurehead\nB. Monitor\nC. Spokesperson\nD. Disturbance Handler\n\nList II\nI. Decisional Role\nII. Interpersonal Role\nIII. Informational Role\nIV. Informational Role",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-III, D-I" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Interpersonal: Figurehead, Leader, Liaison.\nInformational: Monitor, Disseminator, Spokesperson.\nDecisional: Entrepreneur, Disturbance Handler, Allocator, Negotiator."
+                },
+                {
+                    id: 15,
+                    question: "\"Organizational Culture\" is best defined as:",
+                    options: [
+                        { id: "1", text: "The hierarchy of the company." },
+                        { id: "2", text: "Shared values, beliefs, and norms of members." },
+                        { id: "3", text: "The rule book of the company." },
+                        { id: "4", text: "The layout of the office." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Organizational Culture refers to the system of shared assumptions, values, and beliefs that governs how people behave in an organization (\"The way we do things here\")."
+                },
+                {
+                    id: 16,
+                    question: "\"Force Field Analysis\" for change management was developed by:",
+                    options: [
+                        { id: "1", text: "Kurt Lewin" },
+                        { id: "2", text: "John Kotter" },
+                        { id: "3", text: "Elton Mayo" },
+                        { id: "4", text: "Max Weber" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Kurt Lewin developed Force Field Analysis, which looks at forces that are either driving movement toward a goal (helping forces) or blocking movement toward a goal (hindering forces)."
+                },
+                {
+                    id: 17,
+                    question: "Which is a \"Single Use Plan\"?",
+                    options: [
+                        { id: "1", text: "Policy" },
+                        { id: "2", text: "Rule" },
+                        { id: "3", text: "Budget" },
+                        { id: "4", text: "Procedure" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Standing Plans: Recurring (Policy, Procedure, Rule).\nSingle Use Plans: One-time (Budget, Programme, Project). A Budget is prepared for a specific period and purpose."
+                },
+                {
+                    id: 18,
+                    question: "\"Bailment\" involves the transfer of:",
+                    options: [
+                        { id: "1", text: "Ownership of goods" },
+                        { id: "2", text: "Possession of goods" },
+                        { id: "3", text: "Ownership and Possession" },
+                        { id: "4", text: "None of the above" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Bailment (Sec 148, Contract Act) involves the delivery of goods by one person to another for some purpose. Only Possession is transferred, not Ownership (e.g., giving a car for servicing)."
+                },
+                {
+                    id: 19,
+                    question: "An \"Extra-Ordinary General Meeting\" (EGM) can be called by:",
+                    options: [
+                        { id: "1", text: "Board of Directors" },
+                        { id: "2", text: "Requisitionists (Shareholders)" },
+                        { id: "3", text: "Tribunal (NCLT)" },
+                        { id: "4", text: "All of the above" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "An EGM can be called by the Board (Sec 100), by Board on requisition of shareholders, by Requisitionists themselves (if Board fails), or by the Tribunal (Sec 98)."
+                },
+                {
+                    id: 20,
+                    question: "\"Holder in Due Course\" (HDC) gets the instrument:",
+                    options: [
+                        { id: "1", text: "Free from all defects of title of the transferor." },
+                        { id: "2", text: "With the same title as the transferor." },
+                        { id: "3", text: "Only after maturity." },
+                        { id: "4", text: "Without consideration." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The biggest privilege of an HDC is that they get a better title than the transferor. Even if the transferor stole the instrument, the HDC (who took it for value and in good faith) gets a valid title free from defects."
+                },
+                {
+                    id: 21,
+                    question: "Under the RTI Act, if information concerns the \"Life or Liberty\" of a person, it must be supplied within:",
+                    options: [
+                        { id: "1", text: "30 days" },
+                        { id: "2", text: "48 hours" },
+                        { id: "3", text: "7 days" },
+                        { id: "4", text: "24 hours" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Standard time is 30 days. However, the proviso to Section 7(1) states that if information concerns the life or liberty of a person, it must be provided within 48 hours."
+                },
+                {
+                    id: 22,
+                    question: "\"Doctrine of Severability\" in contracts means:",
+                    options: [
+                        { id: "1", text: "The whole contract is void if one part is illegal." },
+                        { id: "2", text: "Illegal part is separated, and valid part is enforced." },
+                        { id: "3", text: "Contract cannot be separated." },
+                        { id: "4", text: "Court will rewrite the contract." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "If a contract contains valid and void parts, and they can be separated (severed), the court will enforce the valid part and reject the void part."
+                },
+                {
+                    id: 23,
+                    question: "Section 80TTA provides deduction for interest on Savings Account up to:",
+                    options: [
+                        { id: "1", text: "₹10,000" },
+                        { id: "2", text: "₹50,000" },
+                        { id: "3", text: "₹5,000" },
+                        { id: "4", text: "₹20,000" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Section 80TTA allows a deduction of up to ₹10,000 on interest from Savings Accounts (Bank/Post Office) for Individuals/HUF (Non-seniors). (Seniors use 80TTB for 50k)."
+                },
+                {
+                    id: 24,
+                    question: "\"Reverse Charge Mechanism\" (RCM) in GST means:",
+                    options: [
+                        { id: "1", text: "Supplier pays the tax." },
+                        { id: "2", text: "Recipient (Buyer) pays the tax to the Govt." },
+                        { id: "3", text: "Govt pays the tax." },
+                        { id: "4", text: "Tax is refunded." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Normally, the supplier collects and pays tax. In RCM, the liability to pay tax falls on the Recipient of the supply of goods/services (e.g., buying from unregistered dealers or services of advocates)."
+                },
+                {
+                    id: 25,
+                    question: "Which of the following is a \"Capital Receipt\" but Taxable?",
+                    options: [
+                        { id: "1", text: "Sale of rural agricultural land" },
+                        { id: "2", text: "Capital gains on sale of shares" },
+                        { id: "3", text: "Maturity of PPF" },
+                        { id: "4", text: "Gift from father" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sale of Shares (Capital Receipt) -> Taxable as Capital Gains.\nPPF, Rural Land, and Gift from relatives are exempt capital receipts."
+                },
+                {
+                    id: 26,
+                    question: "\"Clubbing of Income\" applies to income from assets transferred to:",
+                    options: [
+                        { id: "1", text: "Son's Wife (without consideration)" },
+                        { id: "2", text: "Major Son" },
+                        { id: "3", text: "Major Daughter" },
+                        { id: "4", text: "Friend" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Under Section 64(1)(vi), income from assets transferred to Son's Wife without adequate consideration is clubbed with the transferor (Father/Mother-in-law)."
+                },
+                {
+                    id: 27,
+                    question: "If the regression lines coincide (r = 1 or -1), the angle between them is:",
+                    options: [
+                        { id: "1", text: "90 degrees" },
+                        { id: "2", text: "45 degrees" },
+                        { id: "3", text: "0 degrees" },
+                        { id: "4", text: "180 degrees" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Perfect Correlation (r = ±1): Lines coincide (overlap), angle is 0°.\nNo Correlation (r = 0): Lines are perpendicular, angle is 90°."
+                },
+                {
+                    id: 28,
+                    question: "The \"Geometric Mean\" of 2, 4, 8 is:",
+                    options: [
+                        { id: "1", text: "4" },
+                        { id: "2", text: "4.6" },
+                        { id: "3", text: "5" },
+                        { id: "4", text: "6" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "GM = ³√(2 × 4 × 8) = ³√64 = 4.\n(Since 4 × 4 × 4 = 64)."
+                },
+                {
+                    id: 29,
+                    question: "\"Stratified Random Sampling\" is used when the population is:",
+                    options: [
+                        { id: "1", text: "Homogeneous" },
+                        { id: "2", text: "Heterogeneous" },
+                        { id: "3", text: "Infinite" },
+                        { id: "4", text: "Very small" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "When population is Heterogeneous (diverse), it is divided into homogeneous strata (groups), and samples are drawn from each stratum to ensure representation."
+                },
+                {
+                    id: 30,
+                    question: "Which test is used to check the independence of attributes (Qualitative data)?",
+                    options: [
+                        { id: "1", text: "t-test" },
+                        { id: "2", text: "F-test" },
+                        { id: "3", text: "Chi-square test (χ²)" },
+                        { id: "4", text: "Z-test" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Chi-square test is a non-parametric test used to determine if two categorical (qualitative) variables are independent or associated."
+                },
+                {
+                    id: 31,
+                    question: "If A = [[1, 2], [3, 4]], then the value of A² is:",
+                    options: [
+                        { id: "1", text: "[[1, 4], [9, 16]]" },
+                        { id: "2", text: "[[7, 10], [15, 22]]" },
+                        { id: "3", text: "[[1, 2], [3, 4]]" },
+                        { id: "4", text: "[[0, 0], [0, 0]]" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Matrix Multiplication:\nRow 1 x Col 1: (1x1) + (2x3) = 7\nRow 1 x Col 2: (1x2) + (2x4) = 10\nRow 2 x Col 1: (3x1) + (4x3) = 15\nRow 2 x Col 2: (3x2) + (4x4) = 22"
+                },
+                {
+                    id: 32,
+                    question: "\"MUDRA\" Bank is a subsidiary of:",
+                    options: [
+                        { id: "1", text: "RBI" },
+                        { id: "2", text: "SBI" },
+                        { id: "3", text: "SIDBI" },
+                        { id: "4", text: "NABARD" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "MUDRA (Micro Units Development and Refinance Agency) was set up as a subsidiary of SIDBI to refinance micro-finance institutions."
+                },
+                {
+                    id: 33,
+                    question: "\"Listing\" of securities is mandatory for:",
+                    options: [
+                        { id: "1", text: "All Public Companies" },
+                        { id: "2", text: "Companies intending to offer shares to the public" },
+                        { id: "3", text: "Private Companies" },
+                        { id: "4", text: "Partnership firms" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Any company intending to make a Public Offer (IPO) must apply for listing on one or more recognized Stock Exchanges."
+                },
+                {
+                    id: 34,
+                    question: "\"Skimming\" in banking fraud refers to:",
+                    options: [
+                        { id: "1", text: "Stealing credit card information using a device." },
+                        { id: "2", text: "Tax evasion." },
+                        { id: "3", text: "Money laundering." },
+                        { id: "4", text: "Under-reporting profits." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Skimming is a method where thieves use a small device (skimmer) attached to an ATM or card reader to steal the data from the magnetic stripe of the card."
+                },
+                {
+                    id: 35,
+                    question: "The \"Bretton Woods Conference\" established which institutions?",
+                    options: [
+                        { id: "1", text: "IMF and World Bank" },
+                        { id: "2", text: "WTO and GATT" },
+                        { id: "3", text: "UN and UNICEF" },
+                        { id: "4", text: "RBI and SEBI" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The 1944 Bretton Woods Conference led to the formation of the International Monetary Fund (IMF) and the IBRD (World Bank)."
+                },
+                {
+                    id: 36,
+                    question: "\"GDR\" (Global Depository Receipt) allows Indian companies to:",
+                    options: [
+                        { id: "1", text: "Raise funds from the USA only." },
+                        { id: "2", text: "Raise funds from global markets (Europe/Asia)." },
+                        { id: "3", text: "Sell goods abroad." },
+                        { id: "4", text: "Buy gold." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "GDRs are used to raise capital from international markets (other than USA, which uses ADRs). They are traded on European exchanges."
+                },
+                {
+                    id: 37,
+                    question: "The \"Product Concept\" of marketing focuses on:",
+                    options: [
+                        { id: "1", text: "Product Quality and Features." },
+                        { id: "2", text: "Production Efficiency." },
+                        { id: "3", text: "Selling techniques." },
+                        { id: "4", text: "Consumer needs." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Product Concept assumes consumers will favor products that offer the most quality, performance, and features. It focuses on continuous product improvement."
+                },
+                {
+                    id: 38,
+                    question: "\"Psychographic Segmentation\" groups customers based on:",
+                    options: [
+                        { id: "1", text: "Age and Income" },
+                        { id: "2", text: "Lifestyle, Personality, and Values" },
+                        { id: "3", text: "Region and City" },
+                        { id: "4", text: "Usage rate" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Psychographics deals with the inner psychology of people: their Lifestyle (e.g., adventurous), Personality, Values, and Opinions."
+                },
+                {
+                    id: 39,
+                    question: "In the \"BCG Matrix\", a SBU with Low Market Share in a Low Growth Industry is called:",
+                    options: [
+                        { id: "1", text: "Star" },
+                        { id: "2", text: "Cash Cow" },
+                        { id: "3", text: "Dog" },
+                        { id: "4", text: "Question Mark" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Dogs are units with low share in a low-growth market. They generate enough cash to sustain themselves but do not promise large amounts of cash. Strategy: Divest/Liquidate."
+                },
+                {
+                    id: 40,
+                    question: "\"AIDA\" stands for:",
+                    options: [
+                        { id: "1", text: "Attention, Interest, Desire, Action" },
+                        { id: "2", text: "Awareness, Interest, Demand, Action" },
+                        { id: "3", text: "Attitude, Interest, Development, Action" },
+                        { id: "4", text: "Attraction, Interest, Desire, Action" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "AIDA model describes the steps a customer goes through in the process of purchasing a product: Attention -> Interest -> Desire -> Action."
+                },
+                {
+                    id: 41,
+                    question: "\"OCR\" stands for:",
+                    options: [
+                        { id: "1", text: "Optical Character Recognition" },
+                        { id: "2", text: "Online Code Reader" },
+                        { id: "3", text: "Optical Code Recognition" },
+                        { id: "4", text: "Output Character Reader" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Optical Character Recognition (OCR) is technology that converts different types of documents (scanned paper documents, PDF files) into editable and searchable data."
+                },
+                {
+                    id: 42,
+                    question: "\"Lateral Filing\" means:",
+                    options: [
+                        { id: "1", text: "Files are kept side-by-side (like books on a shelf)." },
+                        { id: "2", text: "Files are kept flat." },
+                        { id: "3", text: "Files are suspended." },
+                        { id: "4", text: "Files are destroyed." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Lateral Filing puts folders next to each other on a shelf (spine facing out), saving space compared to vertical drawers."
+                },
+                {
+                    id: 43,
+                    question: "The \"Imprest System\" is used for:",
+                    options: [
+                        { id: "1", text: "Major Cash Book" },
+                        { id: "2", text: "Petty Cash Book" },
+                        { id: "3", text: "Ledger" },
+                        { id: "4", text: "Sales Book" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Imprest System involves giving the Petty Cashier a fixed float (e.g., ₹1000). At the end of the period, the exact amount spent is reimbursed to restore the float to the original ₹1000."
+                },
+                {
+                    id: 44,
+                    question: "Which function key is used for \"Spell Check\" in MS Word?",
+                    options: [
+                        { id: "1", text: "F5" },
+                        { id: "2", text: "F7" },
+                        { id: "3", text: "F2" },
+                        { id: "4", text: "F1" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "F7 triggers the Spelling and Grammar check tool in MS Office applications. F1 is Help, F2 is Rename/Edit, F5 is Refresh/GoTo."
+                },
+                {
+                    id: 45,
+                    question: "\"Unity of Command\" vs \"Unity of Direction\":",
+                    options: [
+                        { id: "1", text: "Command = 1 Boss; Direction = 1 Plan." },
+                        { id: "2", text: "Command = 1 Plan; Direction = 1 Boss." },
+                        { id: "3", text: "Both are same." },
+                        { id: "4", text: "None of the above." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Unity of Command: Employee receives orders from only One Boss.\nUnity of Direction: One Head and One Plan for a group of activities with the same objective."
+                },
+                {
+                    id: 46,
+                    question: "\"GST Council\" decisions require a majority of:",
+                    options: [
+                        { id: "1", text: "50%" },
+                        { id: "2", text: "2/3rd" },
+                        { id: "3", text: "3/4th (75%)" },
+                        { id: "4", text: "100%" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Decisions in the GST Council are taken by a majority of not less than three-fourths (75%) of the weighted votes of members present and voting."
+                },
+                {
+                    id: 47,
+                    question: "\"Fiscal Deficit\" is:",
+                    options: [
+                        { id: "1", text: "Total Exp - Total Receipts (excluding borrowing)" },
+                        { id: "2", text: "Total Exp - Total Receipts" },
+                        { id: "3", text: "Revenue Exp - Revenue Receipts" },
+                        { id: "4", text: "Capital Exp - Capital Receipts" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Fiscal Deficit indicates the total borrowing requirements of the government. Formula: Total Expenditure - (Revenue Receipts + Non-debt Capital Receipts)."
+                },
+                {
+                    id: 48,
+                    question: "\"Demonstration Effect\" in consumption was proposed by:",
+                    options: [
+                        { id: "1", text: "Keynes" },
+                        { id: "2", text: "Duesenberry" },
+                        { id: "3", text: "Friedman" },
+                        { id: "4", text: "Modigliani" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "James Duesenberry (Relative Income Hypothesis) proposed that consumers imitate the consumption standards of their neighbors/superiors (\"Keeping up with the Joneses\"), termed as the Demonstration Effect."
+                },
+                {
+                    id: 49,
+                    question: "\"Disguised Unemployment\" has marginal productivity of:",
+                    options: [
+                        { id: "1", text: "Positive" },
+                        { id: "2", text: "Negative" },
+                        { id: "3", text: "Zero" },
+                        { id: "4", text: "Infinite" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Since removing the extra workers does not reduce total output, their contribution (Marginal Productivity) is Zero."
+                },
+                {
+                    id: 50,
+                    question: "\"Exception Reporting\" is a part of:",
+                    options: [
+                        { id: "1", text: "MIS (Management Information System)" },
+                        { id: "2", text: "Financial Accounting" },
+                        { id: "3", text: "Marketing" },
+                        { id: "4", text: "Production" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "MIS generates Exception Reports that highlight only those situations where actual performance deviates significantly from the target (based on Management by Exception)."
+                },
+                {
+                    id: 51,
+                    question: "\"Section 12A\" registration is required for:",
+                    options: [
+                        { id: "1", text: "Partnership Firms" },
+                        { id: "2", text: "Charitable Trusts/NGOs (for tax exemption)" },
+                        { id: "3", text: "Companies" },
+                        { id: "4", text: "Banks" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Trusts/NGOs must register under Section 12A of the Income Tax Act to claim exemption on their income. Without it, their surplus is taxable."
+                },
+                {
+                    id: 52,
+                    question: "\"Input Tax Credit\" (ITC) can be claimed only if tax invoice is issued within:",
+                    options: [
+                        { id: "1", text: "30 days of supply" },
+                        { id: "2", text: "180 days of supply" },
+                        { id: "3", text: "Time limit specified u/s 16(4)" },
+                        { id: "4", text: "1 year" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "ITC must be claimed by the earlier of: Due date of Sept return of next year OR Date of filing Annual Return (Sec 16(4))."
+                },
+                {
+                    id: 53,
+                    question: "\"Transfer Pricing\" provisions apply to:",
+                    options: [
+                        { id: "1", text: "Domestic transactions only" },
+                        { id: "2", text: "International Transactions between Associated Enterprises" },
+                        { id: "3", text: "Sales to public" },
+                        { id: "4", text: "GST payments" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Transfer Pricing regulations ensure that transactions between related parties (Associated Enterprises) in different tax jurisdictions are at Arm's Length Price to prevent profit shifting."
+                },
+                {
+                    id: 54,
+                    question: "\"Right of Subrogation\" applies to:",
+                    options: [
+                        { id: "1", text: "Life Insurance" },
+                        { id: "2", text: "Fire Insurance" },
+                        { id: "3", text: "Health Insurance" },
+                        { id: "4", text: "Both 2 and 3" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "Subrogation applies to all Contracts of Indemnity (Fire, Marine, Motor, Health). It does not apply to Life Insurance."
+                },
+                {
+                    id: 55,
+                    question: "The term \"Invisible Hand\" was coined by:",
+                    options: [
+                        { id: "1", text: "Adam Smith" },
+                        { id: "2", text: "Keynes" },
+                        { id: "3", text: "Ricardo" },
+                        { id: "4", text: "Marshall" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Adam Smith used the metaphor \"Invisible Hand\" to describe how individual self-interest guides resources to their most valued use in a free market economy."
+                },
+                {
+                    id: 56,
+                    question: "\"Consumer\" under CPA 2019 can file a complaint electronically. This is known as:",
+                    options: [
+                        { id: "1", text: "E-Daakhil" },
+                        { id: "2", text: "E-Court" },
+                        { id: "3", text: "E-Complaint" },
+                        { id: "4", text: "E-Consumer" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "E-Daakhil portal was launched to enable consumers to file complaints electronically from anywhere, a key feature of the CPA 2019."
+                },
+                {
+                    id: 57,
+                    question: "\"Start-up India\" initiative was launched in:",
+                    options: [
+                        { id: "1", text: "2014" },
+                        { id: "2", text: "2015" },
+                        { id: "3", text: "2016" },
+                        { id: "4", text: "2017" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Start-up India campaign was launched on 16th January 2016 to promote entrepreneurship."
+                },
+                {
+                    id: 58,
+                    question: "\"Make in India\" focuses on how many sectors?",
+                    options: [
+                        { id: "1", text: "10" },
+                        { id: "2", text: "25 (Originally) / 27" },
+                        { id: "3", text: "50" },
+                        { id: "4", text: "5" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Launched in 2014, Make in India originally focused on 25 key sectors (like Automobiles, Chemicals, IT, etc.) to boost manufacturing."
+                },
+                {
+                    id: 59,
+                    question: "\"NCLT\" stands for:",
+                    options: [
+                        { id: "1", text: "National Company Law Tribunal" },
+                        { id: "2", text: "National Corporate Legal Tribunal" },
+                        { id: "3", text: "New Company Law Tribunal" },
+                        { id: "4", text: "National Company Legal Team" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "National Company Law Tribunal (NCLT) is a quasi-judicial body in India that adjudicates issues relating to Indian companies (Insolvency, Merger, etc.)."
+                },
+                {
+                    id: 60,
+                    question: "\"Minimum Subscription\" for allotment of shares is:",
+                    options: [
+                        { id: "1", text: "90%" },
+                        { id: "2", text: "50%" },
+                        { id: "3", text: "75%" },
+                        { id: "4", text: "100%" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "(Repeated concept but essential): 90% of the issued amount."
+                },
+                {
+                    id: 61,
+                    question: "\"Sweat Equity\" is locked in for:",
+                    options: [
+                        { id: "1", text: "1 year" },
+                        { id: "2", text: "3 years" },
+                        { id: "3", text: "5 years" },
+                        { id: "4", text: "6 months" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Shares issued as Sweat Equity are subject to a Lock-in period of 3 years from the date of allotment."
+                },
+                {
+                    id: 62,
+                    question: "\"Super Profits\" are:",
+                    options: [
+                        { id: "1", text: "Actual Profit - Normal Profit" },
+                        { id: "2", text: "Normal Profit - Actual Profit" },
+                        { id: "3", text: "Sales - Cost" },
+                        { id: "4", text: "Net Profit + Interest" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Super Profit is the excess of Actual (Average) Profit earned by a firm over the Normal Profit earned by similar firms in the industry. Used for Goodwill valuation."
+                },
+                {
+                    id: 63,
+                    question: "The \"Primary Deficit\" is:",
+                    options: [
+                        { id: "1", text: "Fiscal Deficit - Interest Payments" },
+                        { id: "2", text: "Fiscal Deficit + Interest Payments" },
+                        { id: "3", text: "Revenue Deficit - Grants" },
+                        { id: "4", text: "Budget Deficit - Borrowings" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Primary Deficit indicates the borrowing requirement of the government exclusive of interest payments on past loans. Formula: Fiscal Deficit - Interest Payments."
+                },
+                {
+                    id: 64,
+                    question: "\"Cash Cow\" in BCG Matrix implies:",
+                    options: [
+                        { id: "1", text: "Invest more" },
+                        { id: "2", text: "Milk the cash (Maintain)" },
+                        { id: "3", text: "Divest" },
+                        { id: "4", text: "Build" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Cash Cows are mature businesses. The strategy is to \"Milk\" them (extract cash) with minimal investment to fund other stars/question marks."
+                },
+                {
+                    id: 65,
+                    question: "\"Span of Management\" is narrow when:",
+                    options: [
+                        { id: "1", text: "Work is routine" },
+                        { id: "2", text: "Subordinates are trained" },
+                        { id: "3", text: "Work is complex and requires supervision" },
+                        { id: "4", text: "Manager is experienced" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A Narrow Span (few subordinates) is needed when work is complex, non-routine, or subordinates are untrained and require close supervision."
+                },
+                {
+                    id: 66,
+                    question: "\"Grapevine\" is most active when:",
+                    options: [
+                        { id: "1", text: "Information is clear" },
+                        { id: "2", text: "There is uncertainty or insecurity" },
+                        { id: "3", text: "Employees are happy" },
+                        { id: "4", text: "Formal channels are fast" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The informal network (Grapevine) thrives on rumors during times of uncertainty, change, or insecurity when formal channels fail to provide information."
+                },
+                {
+                    id: 67,
+                    question: "\"Hawthorne Effect\" refers to:",
+                    options: [
+                        { id: "1", text: "Improvement in behavior when being observed" },
+                        { id: "2", text: "Effect of lighting on work" },
+                        { id: "3", text: "Effect of salary" },
+                        { id: "4", text: "Group conflict" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The tendency of people to work harder and perform better when they know they are being observed/studied (discovered by Elton Mayo)."
+                },
+                {
+                    id: 68,
+                    question: "\"Theory Y\" assumes:",
+                    options: [
+                        { id: "1", text: "Work is natural like play" },
+                        { id: "2", text: "Work is punishment" },
+                        { id: "3", text: "People need coercion" },
+                        { id: "4", text: "People avoid responsibility" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Theory Y (McGregor) assumes people are self-motivated, creative, seek responsibility, and view work as natural as play or rest."
+                },
+                {
+                    id: 69,
+                    question: "\"Standing Orders\" relate to:",
+                    options: [
+                        { id: "1", text: "Marketing" },
+                        { id: "2", text: "Rules of conduct for workmen (Industrial relations)" },
+                        { id: "3", text: "Sales orders" },
+                        { id: "4", text: "Purchase orders" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Industrial Employment (Standing Orders) Act requires employers to define conditions of employment (rules of conduct) and communicate them to workers."
+                },
+                {
+                    id: 70,
+                    question: "\"Zero Coupon Bond\" trades at:",
+                    options: [
+                        { id: "1", text: "Discount" },
+                        { id: "2", text: "Premium" },
+                        { id: "3", text: "Par" },
+                        { id: "4", text: "Interest" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Issued at a deep discount and redeemed at par."
+                },
+                {
+                    id: 71,
+                    question: "\"Bill of Entry\" is used for:",
+                    options: [
+                        { id: "1", text: "Export of goods" },
+                        { id: "2", text: "Import of goods (Customs Clearance)" },
+                        { id: "3", text: "Railway transport" },
+                        { id: "4", text: "Warehouse entry" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Bill of Entry is a legal document filed by importers or customs house agents to claim ITC and clear goods from customs."
+                },
+                {
+                    id: 72,
+                    question: "\"FEMA\" deals with:",
+                    options: [
+                        { id: "1", text: "Foreign Trade Policy" },
+                        { id: "2", text: "Facilitating external trade and payments" },
+                        { id: "3", text: "Stock market" },
+                        { id: "4", text: "Money laundering (PMLA)" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Objective of FEMA: To facilitate external trade and payments and promote the orderly development of the foreign exchange market."
+                },
+                {
+                    id: 73,
+                    question: "\"Certificate of Commencement of Business\" is required by:",
+                    options: [
+                        { id: "1", text: "Private Companies" },
+                        { id: "2", text: "Public Companies with Share Capital" },
+                        { id: "3", text: "Partnership" },
+                        { id: "4", text: "OPC" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Re-introduced in Companies Act 2013 (Sec 10A). Any company with Share Capital (incorporated after 2019) must file this declaration before starting operations."
+                },
+                {
+                    id: 74,
+                    question: "\"Specific Relief Act\" grants remedy when:",
+                    options: [
+                        { id: "1", text: "Damages are adequate." },
+                        { id: "2", text: "Damages are not an adequate remedy." },
+                        { id: "3", text: "Contract is void." },
+                        { id: "4", text: "Contract is illegal." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Specific Performance is granted only when monetary compensation (Damages) is not adequate (e.g., sale of a unique painting or piece of land)."
+                },
+                {
+                    id: 75,
+                    question: "\"Quorum\" for a Public Company with > 5000 members is:",
+                    options: [
+                        { id: "1", text: "5 members" },
+                        { id: "2", text: "15 members" },
+                        { id: "3", text: "30 members" },
+                        { id: "4", text: "100 members" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Sec 103:\n< 1000 members: 5\n1000-5000 members: 15\n> 5000 members: 30 members personally present."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
